@@ -37,6 +37,24 @@ if (!function_exists('admin_icon')) {
             'arrow-down' => '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
             // rotate-ccw
             'undo' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+            // bold
+            'bold' => '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+            // italic
+            'italic' => '<path d="M19 4h-9"/><path d="M14 20H5"/><path d="M15 4 9 20"/>',
+            // underline
+            'underline' => '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 20h16"/>',
+            // list
+            'list' => '<path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>'
+                . '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>',
+            // list-ordered
+            'list-ordered' => '<path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/><path d="M4 6h1v4"/>'
+                . '<path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+            // link
+            'link' => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>'
+                . '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+            // remove-formatting
+            'clear-format' => '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/>'
+                . '<path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
         ];
 
         if (!isset($paths[$name])) {

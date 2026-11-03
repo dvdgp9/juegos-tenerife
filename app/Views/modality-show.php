@@ -1,4 +1,8 @@
 <?php
+
+use JuegosTenerife\Content\ModalityContent;
+use JuegosTenerife\Services\Support\RichText;
+
 /** @var string $slug */
 /** @var array<string,mixed> $modality */
 $slug = $slug ?? '';
@@ -10,7 +14,7 @@ $sections = $modality['sections'] ?? [];
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="<?= htmlspecialchars((string) ($modality['lead'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="description" content="<?= htmlspecialchars(RichText::plain((string) ($modality['lead'] ?? '')), ENT_QUOTES, 'UTF-8') ?>">
     <title><?= htmlspecialchars((string) ($title ?? $modality['name'] ?? 'Modalidad'), ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="icon" type="image/png" href="/assets/images/favicon.png">
     <link rel="stylesheet" href="/assets/css/styles.css">
@@ -43,7 +47,7 @@ $sections = $modality['sections'] ?? [];
 
         <div class="modality-content-layout">
             <aside class="modality-summary">
-                <p><?= nl2br(htmlspecialchars((string) $modality['lead'], ENT_QUOTES, 'UTF-8')) ?></p>
+                <div class="modality-summary-text"><?= RichText::normalize((string) $modality['lead']) ?></div>
                 <a class="button primary" href="/busqueda?modalidad=<?= rawurlencode($slug) ?>">Ver entidades</a>
             </aside>
 
@@ -51,16 +55,7 @@ $sections = $modality['sections'] ?? [];
                 <?php foreach ($sections as $section): ?>
                     <section>
                         <h2><?= htmlspecialchars((string) $section['title'], ENT_QUOTES, 'UTF-8') ?></h2>
-                        <?php foreach (($section['paragraphs'] ?? []) as $paragraph): ?>
-                            <p><?= htmlspecialchars((string) $paragraph, ENT_QUOTES, 'UTF-8') ?></p>
-                        <?php endforeach; ?>
-                        <?php if (!empty($section['items'])): ?>
-                            <ul>
-                                <?php foreach ($section['items'] as $item): ?>
-                                    <li><?= \JuegosTenerife\Content\ModalityContent::renderItem((string) $item) ?></li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
+                        <?= ModalityContent::sectionHtml($section) ?>
                     </section>
                 <?php endforeach; ?>
 

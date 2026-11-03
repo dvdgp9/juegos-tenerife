@@ -1,4 +1,7 @@
 <?php
+
+use JuegosTenerife\Services\Support\TrainingSchedule;
+
 /** @var array<string,mixed> $entity */
 /** @var list<string> $errors */
 /** @var string $action */
@@ -353,13 +356,10 @@ require dirname(__DIR__) . '/partials/layout-start.php';
                     <label for="training_practices">Entrenamientos / prácticas</label>
                     <textarea id="training_practices" name="training_practices" rows="4"><?= $value('training_practices') ?></textarea>
                 </div>
-                <div class="field">
-                    <label for="training_days">Días</label>
-                    <input id="training_days" name="training_days" type="text" value="<?= $value('training_days') ?>">
-                </div>
-                <div class="field">
-                    <label for="training_hours">Horarios</label>
-                    <input id="training_hours" name="training_hours" type="text" value="<?= $value('training_hours') ?>">
+                <div class="field wide">
+                    <label for="training_days">Días y horarios</label>
+                    <textarea id="training_days" name="training_days" rows="4"><?= htmlspecialchars((string) TrainingSchedule::combine($entity['training_days'] ?? null, $entity['training_hours'] ?? null), ENT_QUOTES, 'UTF-8') ?></textarea>
+                    <small>Una línea por grupo u horario. Por ejemplo: «Club: lunes y miércoles, de 20:00 a 22:00».</small>
                 </div>
             </div>
         </section>

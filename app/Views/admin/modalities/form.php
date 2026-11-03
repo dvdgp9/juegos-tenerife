@@ -8,7 +8,33 @@ $errors = $errors ?? [];
 $h = static fn(mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $value = static fn(string $key): string => htmlspecialchars((string) ($modality[$key] ?? ''), ENT_QUOTES, 'UTF-8');
 $pageSections = json_decode((string) ($modality['page_sections'] ?? '[]'), true) ?: [];
-$sectionFields = static function (array $section, string $index) use ($h): void {
+/**
+ * Campo de texto con formato. Sin JavaScript es un textarea con el HTML; admin.js lo convierte
+ * en un editor visual con la barra de herramientas.
+ */
+$richText = static function (string $id, string $name, string $html, string $label, string $sectionField = '') use ($h): void {
+    $tools = [
+        'bold' => 'Negrita (Ctrl+B)', 'italic' => 'Cursiva (Ctrl+I)', 'underline' => 'Subrayado (Ctrl+U)',
+        'insertUnorderedList' => 'Lista con viñetas', 'insertOrderedList' => 'Lista numerada',
+        'createLink' => 'Enlace', 'removeFormat' => 'Quitar formato',
+    ];
+    $icons = [
+        'bold' => 'bold', 'italic' => 'italic', 'underline' => 'underline', 'insertUnorderedList' => 'list',
+        'insertOrderedList' => 'list-ordered', 'createLink' => 'link', 'removeFormat' => 'clear-format',
+    ];
+    ?>
+    <label id="<?= $h($id) ?>_label" for="<?= $h($id) ?>"<?= $sectionField !== '' ? ' data-section-label="' . $h($sectionField) . '"' : '' ?>><?= $h($label) ?></label>
+    <div class="rich-text" data-rich-text>
+        <div class="rich-text-toolbar" role="toolbar" aria-label="Formato del texto" hidden>
+            <?php foreach ($tools as $command => $title): ?>
+                <button type="button" data-command="<?= $h($command) ?>" title="<?= $h($title) ?>" aria-label="<?= $h($title) ?>"><?= admin_icon($icons[$command]) ?></button>
+            <?php endforeach; ?>
+        </div>
+        <textarea id="<?= $h($id) ?>" name="<?= $h($name) ?>"<?= $sectionField !== '' ? ' data-section-field="' . $h($sectionField) . '"' : '' ?> rows="8"><?= $h($html) ?></textarea>
+    </div>
+    <?php
+};
+$sectionFields = static function (array $section, string $index) use ($h, $richText): void {
     ?>
     <div class="admin-form-section" data-page-section>
         <div class="form-grid one">
@@ -17,14 +43,8 @@ $sectionFields = static function (array $section, string $index) use ($h): void 
                 <input id="page_section_<?= $h($index) ?>_title" data-section-field="title" name="page_sections[<?= $h($index) ?>][title]" type="text" value="<?= $h($section['title'] ?? '') ?>">
             </div>
             <div class="field">
-                <label for="page_section_<?= $h($index) ?>_paragraphs">Párrafos</label>
-                <textarea id="page_section_<?= $h($index) ?>_paragraphs" data-section-field="paragraphs" name="page_sections[<?= $h($index) ?>][paragraphs]" rows="7"><?= $h(implode("\n\n", $section['paragraphs'] ?? [])) ?></textarea>
-                <small>Separa los párrafos con una línea en blanco.</small>
-            </div>
-            <div class="field">
-                <label for="page_section_<?= $h($index) ?>_items">Lista de elementos (opcional)</label>
-                <textarea id="page_section_<?= $h($index) ?>_items" data-section-field="items" name="page_sections[<?= $h($index) ?>][items]" rows="4"><?= $h(implode("\n", $section['items'] ?? [])) ?></textarea>
-                <small>Un elemento por línea. Puedes usar **texto** para destacar una parte en negrita.</small>
+                <?php $richText('page_section_' . $index . '_html', 'page_sections[' . $index . '][html]', (string) ($section['html'] ?? ''), 'Texto del apartado', 'html'); ?>
+                <small>Puedes usar negrita, cursiva, subrayado, listas y enlaces. Al pegar desde Word se conserva el formato básico.</small>
             </div>
         </div>
         <button class="button secondary" type="button" data-remove-page-section>Eliminar apartado</button>
@@ -137,8 +157,7 @@ require dirname(__DIR__) . '/partials/layout-start.php';
             </div>
             <input type="hidden" name="page_content_present" value="1">
             <div class="field">
-                <label for="page_lead">Introducción de la ficha</label>
-                <textarea id="page_lead" name="page_lead" rows="6"><?= $value('page_lead') ?></textarea>
+                <?php $richText('page_lead', 'page_lead', (string) ($modality['page_lead'] ?? ''), 'Introducción de la ficha'); ?>
                 <small>Texto que aparece junto al botón «Ver entidades».</small>
             </div>
             <div data-page-sections>

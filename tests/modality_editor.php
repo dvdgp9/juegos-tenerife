@@ -85,23 +85,25 @@ try {
     [$status, $page] = request('/modalidades/lucha-canaria');
     check('La ficha original se conserva antes de editar', $status === 200 && str_contains($page, 'Origen y evolución') && str_contains($page, '<strong>Lucha corrida:</strong>'));
     [$status, $form] = request('/admin/modalities/' . $id . '/edit');
-    check('El editor carga la introducción y los apartados publicados', $status === 200 && str_contains($form, 'Definida como el deporte vernáculo') && str_contains($form, 'Origen y evolución') && str_contains($form, '**Lucha corrida:**'));
+    check('El editor carga la introducción y los apartados publicados', $status === 200 && str_contains($form, 'Definida como el deporte vernáculo') && str_contains($form, 'Origen y evolución') && str_contains($form, '&lt;strong&gt;Lucha corrida:&lt;/strong&gt;') && str_contains($form, 'data-command="italic"'));
     check('La subida del icono es independiente de la foto', str_contains($form, 'name="icon" type="file"') && str_contains($form, 'name="main_image" type="file"'));
     $data = [
         '_csrf' => 'test-token', 'name' => 'Lucha Canaria', 'slug' => 'lucha-canaria',
         'short_description' => 'Resumen del censo', 'page_content_present' => '1',
-        'page_lead' => 'Introducción actualizada',
+        'page_lead' => '<p>Introducción <em>actualizada</em></p>',
         'page_sections[0][title]' => 'Historia actualizada',
-        'page_sections[0][paragraphs]' => "Primer párrafo\n\nSegundo párrafo <script>alert(1)</script>",
-        'page_sections[0][items]' => "**Técnica:** explicación\n<img src=x onerror=alert(1)>",
+        'page_sections[0][html]' => '<p>Primer párrafo con <i>cita antigua</i></p><p style="color:red">Segundo párrafo <script>alert(1)</script></p>'
+            . '<ul><li><b>Técnica:</b> explicación<img src=x onerror=alert(1)></li></ul>',
     ];
     [$status] = request('/admin/modalities/' . $id, $data);
     check('Guarda la ficha y mantiene el icono si no se sube uno', $status === 302 && row()['icon_path'] === '/assets/images/pictogramas/LUCHA_CANARIA_2.png');
     [$status, $page] = request('/modalidades/lucha-canaria');
     check('Publica la introducción y los nuevos apartados', $status === 200 && str_contains($page, 'Introducción actualizada') && str_contains($page, 'Historia actualizada') && !str_contains($page, 'Origen y evolución'));
-    check('Escapa HTML y conserva la negrita de las listas', !str_contains($page, '<script>') && !str_contains($page, '<img src=x') && str_contains($page, '&lt;script&gt;') && str_contains($page, '<strong>Técnica:</strong>'));
+    check('Limpia el HTML y conserva cursiva, negrita y listas', !str_contains($page, 'alert(1)') && !str_contains($page, '<img src=x') && !str_contains($page, 'color:red')
+        && str_contains($page, '<em>cita antigua</em>') && str_contains($page, '<li><strong>Técnica:</strong> explicación</li>') && str_contains($page, 'Introducción <em>actualizada</em>'));
+    check('La meta descripción no lleva etiquetas', str_contains($page, 'content="Introducción actualizada"'));
     [$status, $form] = request('/admin/modalities/' . $id . '/edit');
-    check('Al reabrir el editor aparecen los cambios', $status === 200 && str_contains($form, 'Historia actualizada') && str_contains($form, "Primer párrafo\n\nSegundo párrafo"));
+    check('Al reabrir el editor aparecen los cambios', $status === 200 && str_contains($form, 'Historia actualizada') && str_contains($form, 'Primer párrafo con &lt;em&gt;cita antigua&lt;/em&gt;&lt;/p&gt;&lt;p&gt;Segundo párrafo&lt;/p&gt;'));
 
     $png = $work . '/icon.png';
     $image = new Imagick();
@@ -123,13 +125,20 @@ try {
     file_put_contents($work . '/invalid.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
     $bad = array_replace($data, ['page_lead' => 'No debe guardarse', 'icon' => new CURLFile($png, 'image/png', 'icon.png'), 'main_image' => new CURLFile($work . '/invalid.svg', 'image/svg+xml', 'invalid.svg')]);
     [$status, $form] = request('/admin/modalities/' . $id, $bad);
-    check('Si falla la foto, revierte los textos y el icono y limpia la subida', $status === 200 && str_contains($form, 'Formato no permitido') && row()['page_lead'] === 'Introducción actualizada' && row()['icon_path'] === $secondIcon && count(uploadFiles()) === 1);
+    check('Si falla la foto, revierte los textos y el icono y limpia la subida', $status === 200 && str_contains($form, 'Formato no permitido') && row()['page_lead'] === '<p>Introducción <em>actualizada</em></p>' && row()['icon_path'] === $secondIcon && count(uploadFiles()) === 1);
     [$status, $form] = request('/admin/modalities/' . $id, array_replace($data, ['icon' => new CURLFile($work . '/invalid.svg', 'image/svg+xml', 'invalid.svg')]));
     check('Rechaza un icono SVG con contenido activo', $status === 200 && str_contains($form, 'Formato no permitido') && row()['icon_path'] === $secondIcon);
     request('/admin/modalities/' . $id, array_replace($data, ['_csrf' => 'incorrecto', 'page_lead' => 'No autorizado']));
-    check('Un token CSRF incorrecto no modifica la modalidad', row()['page_lead'] === 'Introducción actualizada');
+    check('Un token CSRF incorrecto no modifica la modalidad', row()['page_lead'] === '<p>Introducción <em>actualizada</em></p>');
     [$status, $form] = request('/admin/modalities/' . $id, array_replace($data, ['page_sections[0][title]' => '']));
     check('Un apartado con texto requiere título', $status === 200 && str_contains($form, 'Cada apartado') && str_contains($form, 'Primer párrafo'));
+
+    // Apartados y entradilla guardados antes del editor de formato: texto plano con **negrita**.
+    $pdo->prepare('UPDATE modalities SET page_lead = ?, page_sections = ? WHERE id = ?')->execute(["Entradilla antigua\ncon salto", json_encode([['title' => 'Antiguo', 'paragraphs' => ['Párrafo <antiguo>'], 'items' => ['**Clave:** valor']]]), $id]);
+    [$status, $page] = request('/modalidades/lucha-canaria');
+    check('Sigue publicando los apartados guardados con el formato anterior', $status === 200 && str_contains($page, '<p>Párrafo &lt;antiguo&gt;</p><ul><li><strong>Clave:</strong> valor</li></ul>') && str_contains($page, 'Entradilla antigua<br>con salto'));
+    [$status, $form] = request('/admin/modalities/' . $id . '/edit');
+    check('El editor convierte el formato anterior a texto con formato', $status === 200 && str_contains($form, '&lt;li&gt;&lt;strong&gt;Clave:&lt;/strong&gt; valor'));
 
     $empty = array_filter($data, static fn($key) => !str_starts_with($key, 'page_sections['), ARRAY_FILTER_USE_KEY);
     request('/admin/modalities/' . $id, array_replace($empty, ['page_lead' => '']));

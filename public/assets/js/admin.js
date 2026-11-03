@@ -332,6 +332,115 @@
 })();
 
 
+// Editor de texto con formato (negrita, cursiva, listas y enlaces). El textarea sigue siendo
+// el campo que se envía: el editor lo mantiene al día con su HTML. El servidor vuelve a limpiar
+// el HTML al guardar; la limpieza de aquí solo sirve para que lo pegado desde Word se vea ya
+// como quedará publicado.
+(() => {
+    const allowed = { P: 'p', DIV: 'p', BR: 'br', STRONG: 'strong', B: 'strong', EM: 'em', I: 'em', U: 'u', UL: 'ul', OL: 'ol', LI: 'li', A: 'a' };
+    const dropped = new Set(['SCRIPT', 'STYLE', 'IMG', 'IFRAME', 'OBJECT', 'EMBED', 'META', 'LINK', 'TITLE', 'SVG']);
+
+    const clean = (source) => {
+        const output = document.createDocumentFragment();
+        source.childNodes.forEach((node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                output.append(node.textContent);
+                return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE || dropped.has(node.tagName)) return;
+            const tag = allowed[node.tagName];
+            if (!tag) {
+                output.append(clean(node));
+                return;
+            }
+            const element = document.createElement(tag);
+            if (tag === 'a') {
+                const href = node.getAttribute('href') || '';
+                if (!/^(https?:\/\/|mailto:)/i.test(href)) {
+                    output.append(clean(node));
+                    return;
+                }
+                element.href = href;
+            }
+            element.append(clean(node));
+            output.append(element);
+        });
+        return output;
+    };
+
+    window.initRichText = (field) => {
+        const source = field.querySelector('textarea');
+        const toolbar = field.querySelector('.rich-text-toolbar');
+        if (!source || !toolbar || field.querySelector('.rich-text-editor')) return;
+
+        const editor = document.createElement('div');
+        editor.className = 'rich-text-editor';
+        editor.contentEditable = 'true';
+        editor.setAttribute('role', 'textbox');
+        editor.setAttribute('aria-multiline', 'true');
+        const label = field.parentElement?.querySelector(`label[for="${source.id}"]`);
+        if (label) {
+            if (label.id) editor.setAttribute('aria-labelledby', label.id);
+            label.addEventListener('click', (event) => {
+                event.preventDefault();
+                editor.focus();
+            });
+        }
+        const parsed = new DOMParser().parseFromString(source.value, 'text/html');
+        editor.append(clean(parsed.body));
+
+        const sync = () => {
+            source.value = editor.innerHTML;
+        };
+        editor.addEventListener('input', sync);
+        editor.addEventListener('focus', () => document.execCommand('defaultParagraphSeparator', false, 'p'));
+        editor.addEventListener('paste', (event) => {
+            const html = event.clipboardData?.getData('text/html');
+            if (!html) return;
+            event.preventDefault();
+            const holder = document.createElement('div');
+            holder.append(clean(new DOMParser().parseFromString(html, 'text/html').body));
+            document.execCommand('insertHTML', false, holder.innerHTML);
+        });
+
+        toolbar.addEventListener('mousedown', (event) => {
+            // Evita que el botón se lleve el foco y se pierda la selección del texto.
+            if (event.target.closest('[data-command]')) event.preventDefault();
+        });
+        toolbar.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-command]');
+            if (!button) return;
+            editor.focus();
+            const command = button.dataset.command;
+            if (command === 'createLink') {
+                const url = window.prompt('Dirección del enlace (https://…)', 'https://');
+                if (!url || url === 'https://') return;
+                if (!/^(https?:\/\/|mailto:)/i.test(url)) {
+                    window.alert('El enlace debe empezar por https://, http:// o mailto:');
+                    return;
+                }
+                document.execCommand('createLink', false, url);
+            } else if (command === 'removeFormat') {
+                document.execCommand('removeFormat');
+                document.execCommand('unlink');
+            } else {
+                document.execCommand(command);
+            }
+            sync();
+        });
+
+        source.hidden = true;
+        toolbar.hidden = false;
+        source.after(editor);
+        sync();
+    };
+
+    document.querySelectorAll('[data-rich-text]').forEach((field) => {
+        if (!field.closest('template')) window.initRichText(field);
+    });
+})();
+
+
 // Editor de los apartados de la ficha pública de modalidad.
 (() => {
     const sections = document.querySelector('[data-page-sections]');
@@ -348,9 +457,11 @@
         });
         fragment.querySelectorAll('label[for]').forEach((label) => {
             label.htmlFor = label.htmlFor.replace('__INDEX__', String(nextIndex));
+            label.id = label.id.replace('__INDEX__', String(nextIndex));
         });
         nextIndex += 1;
         const title = fragment.querySelector('input');
+        fragment.querySelectorAll('[data-rich-text]').forEach((field) => window.initRichText?.(field));
         sections.append(fragment);
         title?.focus();
     });

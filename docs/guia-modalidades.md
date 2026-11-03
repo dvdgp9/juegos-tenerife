@@ -8,7 +8,7 @@ En **Administración > Modalidades > Editar**:
 - **Icono y foto principal > Subir icono**: sustituye el pictograma que aparece en las tarjetas y fichas del censo. Admite PNG, JPG, WEBP y GIF de hasta 8 MB; se recomienda PNG transparente. Si no se selecciona un archivo, se conserva el icono actual.
 - **Foto principal**: imagen de cabecera de la ficha pública.
 
-Para los párrafos, utiliza una línea en blanco entre ellos. En una lista, escribe un elemento por línea y utiliza `**texto**` para destacar una parte en negrita. Guarda con **Guardar modalidad** y comprueba el resultado con **Ver ficha**.
+La introducción y el texto de cada apartado se escriben en un editor con barra de formato: negrita, cursiva, subrayado, lista con viñetas, lista numerada, enlace y quitar formato. Selecciona el texto y pulsa el botón (o usa Ctrl+B, Ctrl+I y Ctrl+U). Al pegar desde Word se conservan la negrita, la cursiva, las listas y los enlaces; los tipos de letra, colores y tamaños se descartan para que la ficha mantenga el estilo de la web. Guarda con **Guardar modalidad** y comprueba el resultado con **Ver ficha**.
 
 La descripción larga y la información adicional se conservan como datos editoriales; los textos de la ficha pública se gestionan en su apartado propio.
 

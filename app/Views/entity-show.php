@@ -1,6 +1,7 @@
 <?php
 
 use JuegosTenerife\Services\MediaUploadService;
+use JuegosTenerife\Services\Support\TrainingSchedule;
 
 /** @var array<string,mixed> $entity */
 /** @var list<array<string,mixed>> $mapPoints */
@@ -13,6 +14,7 @@ $socialLinks = $entity['social_links'] ?? [];
 $facilities = $entity['facilities'] ?? [];
 $ageRanges = $entity['age_ranges'] ?? [];
 $mediaFiles = $entity['media_files'] ?? [];
+$trainingSchedule = TrainingSchedule::lines($entity['training_days'] ?? null, $entity['training_hours'] ?? null);
 $facilityMedia = $entity['facility_media'] ?? [];
 
 // La primera foto de la página se carga de inmediato; el resto, solo al acercarse.
@@ -168,7 +170,21 @@ $protocolLabel = static function (?string $status): string {
                 <?php if (!empty($entity['entity_subtype'])): ?>
                     <p class="entity-subtype"><?= htmlspecialchars((string) $entity['entity_subtype'], ENT_QUOTES, 'UTF-8') ?></p>
                 <?php endif; ?>
-                <?php if ($modalities !== []): ?>
+                <?php if ($modalities !== [] && !empty($entity['logo_path'])): ?>
+                    <?php // El logo del club ocupa el recuadro, así que los pictogramas pasan junto al nombre. ?>
+                    <ul class="modality-list modality-badges">
+                        <?php foreach ($modalityIcons as $icon): ?>
+                            <li>
+                                <?php if ($icon['src'] !== null): ?>
+                                    <img src="<?= htmlspecialchars($icon['src'], ENT_QUOTES, 'UTF-8') ?>" alt="">
+                                <?php else: ?>
+                                    <span class="modality-badge-initials" aria-hidden="true"><?= htmlspecialchars($modalityInitials($icon['name']), ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php endif; ?>
+                                <?= htmlspecialchars($icon['name'], ENT_QUOTES, 'UTF-8') ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php elseif ($modalities !== []): ?>
                     <p class="modality-list">
                         <?php
                         $names = array_map(static fn($m) => (string) $m['name'], $modalities);
@@ -263,7 +279,7 @@ $protocolLabel = static function (?string $status): string {
 
                 <?php
                 $hasMetrics = !empty($entity['total_teams']) || !empty($entity['total_practitioners'])
-                    || !empty($entity['training_days']) || !empty($entity['training_hours']) || $facilities !== [];
+                    || $trainingSchedule !== [] || $facilities !== [];
                 ?>
                 <?php if ($hasMetrics): ?>
                     <section class="detail-section">
@@ -294,13 +310,14 @@ $protocolLabel = static function (?string $status): string {
                                     <small>Instalaciones / espacios de práctica vinculados</small>
                                 </article>
                             <?php endif; ?>
-                            <?php if (!empty($entity['training_days']) || !empty($entity['training_hours'])): ?>
-                                <article>
+                            <?php if ($trainingSchedule !== []): ?>
+                                <article class="training-schedule">
                                     <span>Entrenamientos | Prácticas</span>
-                                    <strong><?= htmlspecialchars((string) ($entity['training_days'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></strong>
-                                    <?php if (!empty($entity['training_hours'])): ?>
-                                        <small><?= htmlspecialchars((string) $entity['training_hours'], ENT_QUOTES, 'UTF-8') ?></small>
-                                    <?php endif; ?>
+                                    <ul>
+                                        <?php foreach ($trainingSchedule as $line): ?>
+                                            <li><?= htmlspecialchars($line, ENT_QUOTES, 'UTF-8') ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
                                 </article>
                             <?php endif; ?>
                         </div>

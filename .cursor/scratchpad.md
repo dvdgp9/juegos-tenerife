@@ -2068,3 +2068,65 @@ El cambio toca dos archivos: 35 líneas añadidas y 25 quitadas. Base de pruebas
 - Al bajar la opacidad del fondo, todo lo que antes se apoyaba en el panel para ser legible
   (pie de foto y botones) necesita fondo propio: detrás puede quedar cualquier zona clara de
   la página.
+
+---
+
+## 2026-11-03 — Executor: peticiones de Tenerife (logo + iconos, horarios, texto con formato)
+
+### Background and Motivation
+
+Peticiones recibidas: (1) que el logo del club no haga desaparecer el icono de la modalidad;
+(2) días y horarios distintos por grupo (Club / Escuela) no encajan en dos campos separados;
+(3) el botón «Comunicar actualización» no se abre (es un `mailto:`); (4) el catedrático quiere
+cursivas en los textos de las modalidades. Decisiones del usuario: el punto 3 queda aparcado
+(nada de Google Forms por ahora); los iconos van en una fila junto al nombre cuando hay logo;
+días y horarios en un solo campo; editor de texto enriquecido para las modalidades.
+
+### Current Status / Progress Tracking
+
+- [x] **Logo + iconos**: con logo, el recuadro sigue mostrando el logo y bajo el nombre aparece
+  una fila de pictogramas con su nombre (o iniciales si la modalidad no tiene icono). Sin logo,
+  todo sigue como antes (mosaico en el recuadro).
+- [x] **Horarios**: un único textarea «Días y horarios» (`training_days`), una línea por grupo.
+  La ficha pública pinta cada línea por separado, con letra normal y a ancho completo. Al
+  editar o importar, días y horarios antiguos se unen como «días, horarios» y `training_hours`
+  se guarda vacío. Migración `database/010_merge_training_schedule.sql`: pasa `training_days`
+  a TEXT y une los datos existentes. `training_hours` se conserva (vacío), no se borra.
+- [x] **Texto con formato en modalidades**: introducción y apartados con editor visual (negrita,
+  cursiva, subrayado, listas, enlace, quitar formato). Cada apartado pasa a ser `{title, html}`.
+  `RichText::sanitize` limpia en el servidor con una lista blanca de etiquetas. Los apartados
+  y la introducción guardados con el formato anterior (texto plano y `**negrita**`) se siguen
+  publicando igual y se convierten al abrir el editor. Sin migración de BD.
+- [ ] **Botón «Comunicar actualización»**: sin cambios (sigue siendo `mailto:`), a la espera.
+
+### Verificación ejecutada
+
+- `tests/rich_text.php` (nuevo): 10 comprobaciones. `tests/modality_editor.php`: 21 (añadidas
+  la limpieza de HTML, la meta descripción y la compatibilidad con el formato anterior). El
+  resto de la suite, en verde. `node --check` y `git diff --check` correctos.
+- Migración 010 ejecutada en `juegos_tenerife_test`: «Club: Lunes y miércoles» + «20:00 a 22:00»
+  pasó a «Club: Lunes y miércoles, 20:00 a 22:00»; si solo había horario, queda el horario.
+- Navegador, a 1280 px y 375 px: fila de iconos junto al nombre, horario en dos líneas y sin
+  desbordamiento horizontal. En el panel, la cursiva sobre una selección, «Añadir apartado»
+  con su editor y el pegado de HTML tipo Word (se quedan `<em>` y `<strong>`; estilos,
+  `<o:p>`, scripts e imágenes se descartan).
+- El guardado de modalidades no se pudo probar en el navegador porque la base local no tiene
+  la migración 009. Lo cubre la prueba con SQLite.
+- Datos temporales de prueba restaurados.
+
+### Executor's Feedback or Assistance Requests
+
+- **Despliegue**: ejecutar `010_merge_training_schedule.sql` en Plesk **antes** de subir el
+  código. Sin ella, `training_days` sigue en VARCHAR(255) y un horario largo daría error al
+  guardar.
+- Revisar en producción las fichas con días y horarios unidos: la unión automática («días,
+  horarios») es correcta para casos simples, pero las entidades con varios grupos conviene
+  reescribirlas a mano, una línea por grupo.
+
+### Lessons
+
+- libxml (`DOMDocument::loadHTML`) quita el prefijo de etiquetas con espacio de nombres como el
+  `<o:p>` de Word, que acaba convertido en un `<p>` y parte los párrafos. Hay que eliminar esas
+  etiquetas antes de cargar el HTML.
+- En PHP, `\b` tras una letra en una expresión regular sin la bandera `u` trata «á» como
+  separador: `<p\b` encontraba `<párrafo>`. Usar `/u` al detectar etiquetas en texto en español.

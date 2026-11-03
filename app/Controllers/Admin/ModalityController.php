@@ -10,6 +10,7 @@ use JuegosTenerife\Core\Database;
 use JuegosTenerife\Core\Response;
 use JuegosTenerife\Core\View;
 use JuegosTenerife\Services\MediaUploadService;
+use JuegosTenerife\Services\Support\RichText;
 use JuegosTenerife\Services\Support\Slugger;
 use PDO;
 use RuntimeException;
@@ -267,13 +268,13 @@ final class ModalityController extends AdminController
                 }
                 $text = static fn(string $key): string => is_string($section[$key] ?? null) ? trim($section[$key]) : '';
                 $title = $text('title');
-                $paragraphs = preg_split('/\R\s*\R/u', $text('paragraphs'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-                $items = preg_split('/\R/u', $text('items'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-                if ($title !== '' || $paragraphs !== [] || $items !== []) {
-                    $sections[] = ['title' => $title, 'paragraphs' => array_map('trim', $paragraphs), 'items' => array_map('trim', $items)];
+                $html = RichText::sanitize($text('html'));
+                if ($title !== '' || $html !== '') {
+                    $sections[] = ['title' => $title, 'html' => $html];
                 }
             }
             $modality['page_sections'] = json_encode($sections, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+            $modality['page_lead'] = RichText::sanitize((string) $modality['page_lead']);
         } else {
             unset($modality['page_lead'], $modality['page_sections']);
         }

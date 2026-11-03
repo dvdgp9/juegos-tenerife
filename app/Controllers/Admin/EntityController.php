@@ -14,6 +14,7 @@ use JuegosTenerife\Models\MunicipalityRepository;
 use JuegosTenerife\Services\Media\MediaGallery;
 use JuegosTenerife\Services\MediaUploadService;
 use JuegosTenerife\Services\Support\Slugger;
+use JuegosTenerife\Services\Support\TrainingSchedule;
 use PDO;
 use RuntimeException;
 
@@ -819,8 +820,8 @@ final class EntityController extends AdminController
             'female_practitioners' => $this->intOrNull($entity['female_practitioners'] ?? null),
             'male_practitioners' => $this->intOrNull($entity['male_practitioners'] ?? null),
             'training_practices' => $this->nullable($entity['training_practices'] ?? null),
-            'training_days' => $this->nullable($entity['training_days'] ?? null),
-            'training_hours' => $this->nullable($entity['training_hours'] ?? null),
+            'training_days' => TrainingSchedule::combine($entity['training_days'] ?? null, $entity['training_hours'] ?? null),
+            'training_hours' => null,
             'has_board' => $this->triState($entity['has_board'] ?? null),
             'board_members' => $this->intOrNull($entity['board_members'] ?? null),
             'board_male' => $this->intOrNull($entity['board_male'] ?? null),

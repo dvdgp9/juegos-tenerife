@@ -103,7 +103,7 @@ Archivo vigente para importación: `Listado Entidades 20260608.xlsx`.
 - `Total Deportistas/Practicantes`, `Mujeres/Niñas`, `Hombres/Niños` -> campos de practicantes en `entities`.
 - `Edades: ...` -> `entity_age_ranges`, conservando valor bruto y número si se puede parsear.
 - `Instalaciones1` a `Instalaciones9` -> `facilities` + `entity_facilities`, parseando nombre, municipio y URL Maps cuando sea posible.
-- `Entrenamientos/Prácticas`, `Días`, `Horarios` -> campos de entrenamientos en `entities`.
+- `Entrenamientos/Prácticas` -> `training_practices`. `Días` y `Horarios` se unen en un solo texto (`training_days`, «días, horarios»); `training_hours` queda vacío desde la migración 010.
 - `Breve Historia`, `Principios Corporativos`, `Valores Deportivos` -> campos largos de contenido en `entities`.
 - `Protocolo Igualdad`, `Protocolo Violencia`, `LOPIVI` -> estados de protocolo, no booleanos simples.
 - `Necesidades Educativas`, `Discapacidad`, `Educar Entrenando` -> booleanos sí/no.

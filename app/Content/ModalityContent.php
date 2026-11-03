@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace JuegosTenerife\Content;
 
+use JuegosTenerife\Services\Support\RichText;
+
 final class ModalityContent
 {
     /**
@@ -18,14 +20,15 @@ final class ModalityContent
     public static function editable(array $modality): array
     {
         $original = self::find((string) ($modality['slug'] ?? ''));
-        $sections = $original['sections'] ?? [];
-        foreach ($sections as &$section) {
-            $section['items'] = array_map(self::editableItem(...), $section['items'] ?? []);
-        }
-        unset($section);
+        $sections = json_decode((string) ($modality['page_sections'] ?? ''), true);
+        $sections = is_array($sections) ? $sections : ($original['sections'] ?? []);
+        $sections = array_map(static fn(array $section): array => [
+            'title' => (string) ($section['title'] ?? ''),
+            'html' => self::sectionHtml($section),
+        ], $sections);
 
-        $modality['page_lead'] = $modality['page_lead'] ?? ($original['lead'] ?? '');
-        $modality['page_sections'] = $modality['page_sections'] ?? json_encode($sections, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $modality['page_lead'] = RichText::normalize($modality['page_lead'] ?? ($original['lead'] ?? ''));
+        $modality['page_sections'] = json_encode($sections, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         return $modality;
     }
@@ -52,19 +55,29 @@ final class ModalityContent
         return $original;
     }
 
-    /** Conserva los énfasis originales usando una notación sencilla, sin admitir HTML del editor. */
-    public static function editableItem(string $item): string
+    /**
+     * HTML de un apartado. Los apartados guardados antes del editor de formato tienen
+     * párrafos de texto plano y una lista cuyos elementos marcan la negrita con **texto**.
+     */
+    public static function sectionHtml(array $section): string
     {
-        return strip_tags(str_replace(['<strong>', '</strong>'], '**', $item));
-    }
+        if (isset($section['html'])) {
+            return RichText::sanitize((string) $section['html']);
+        }
 
-    public static function renderItem(string $item): string
-    {
-        $escaped = htmlspecialchars($item, ENT_QUOTES, 'UTF-8');
-        // Solo el contenido original tiene estas etiquetas; cualquier otra etiqueta queda escapada.
-        $escaped = str_replace(['&lt;strong&gt;', '&lt;/strong&gt;'], '**', $escaped);
+        $html = '';
+        foreach ($section['paragraphs'] ?? [] as $paragraph) {
+            $html .= '<p>' . htmlspecialchars((string) $paragraph, ENT_NOQUOTES, 'UTF-8') . '</p>';
+        }
+        $items = '';
+        foreach ($section['items'] ?? [] as $item) {
+            $escaped = htmlspecialchars((string) $item, ENT_NOQUOTES, 'UTF-8');
+            // Solo el contenido original tiene estas etiquetas; cualquier otra etiqueta queda escapada.
+            $escaped = str_replace(['&lt;strong&gt;', '&lt;/strong&gt;'], '**', $escaped);
+            $items .= '<li>' . preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $escaped) . '</li>';
+        }
 
-        return (string) preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $escaped);
+        return $items === '' ? $html : $html . '<ul>' . $items . '</ul>';
     }
 
     /**

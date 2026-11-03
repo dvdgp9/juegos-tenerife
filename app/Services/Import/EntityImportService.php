@@ -7,6 +7,7 @@ namespace JuegosTenerife\Services\Import;
 use JuegosTenerife\Core\Database;
 use JuegosTenerife\Services\Maps\GoogleMapsCoordinateExtractor;
 use JuegosTenerife\Services\Support\Slugger;
+use JuegosTenerife\Services\Support\TrainingSchedule;
 use OpenSpout\Reader\XLSX\Reader;
 use PDO;
 use RuntimeException;
@@ -205,8 +206,8 @@ final class EntityImportService
             'female_practitioners' => $this->intOrNull($row['Mujeres/Niñas'] ?? ''),
             'male_practitioners' => $this->intOrNull($row['Hombres/Niños'] ?? ''),
             'training_practices' => $this->nullable($row['Entrenamientos/Prácticas'] ?? ''),
-            'training_days' => $this->nullable($row['Días'] ?? ''),
-            'training_hours' => $this->nullable($row['Horarios'] ?? ''),
+            'training_days' => TrainingSchedule::combine($row['Días'] ?? '', $row['Horarios'] ?? ''),
+            'training_hours' => null,
             'has_board' => $this->yesNoOrNull($row['Directiva'] ?? ''),
             'board_members' => $this->intOrNull($row['Miembros Directiva'] ?? ''),
             'board_male' => $this->intOrNull($row['Directivos/Hombres'] ?? ''),
