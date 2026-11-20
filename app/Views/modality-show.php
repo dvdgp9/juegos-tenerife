@@ -29,7 +29,7 @@ $sections = $modality['sections'] ?? [];
             <a href="/#sobre-censo">Sobre el Censo</a>
             <a href="/#modalidades" aria-current="page">Modalidades</a>
         </nav>
-        <a class="header-action" href="mailto:deportesdetenerife@gmail.com">Comunicar actualización</a>
+        <a class="header-action" href="https://docs.google.com/forms/d/e/1FAIpQLSe7lGTc0NEHQC4jS4AUDpVmjMoxKTsWR8N0FQbzXS3o7n7h0g/viewform" target="_blank" rel="noopener">Comunicar actualización</a>
     </header>
 
     <main class="modality-page">
