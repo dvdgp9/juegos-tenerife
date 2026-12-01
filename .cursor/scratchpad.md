@@ -2195,16 +2195,16 @@ de filtros ni el mapa. Dos detalles:
   aparece al filtrar por cualquiera de los dos municipios, y no aparece al filtrar por un
   tercero. Sin duplicados en los resultados. Prueba automatizada.
 
-- **Tarea 3 (opcional, a confirmar) — «Entrena en …» en la tarjeta de resultados.**
+- **Tarea 3 (opcional, a confirmar) — «Lugar de Práctica» en la tarjeta de resultados.**
   Cuando el filtro de municipio case por instalación y no por domicilio, mostrar el municipio
-  de entrenamiento en la tarjeta.
+  de la instalación en la tarjeta.
   *Criterio de éxito*: filtrando por La Matanza, la tarjeta del club indica que entrena allí.
 
 ### Project Status Board
 
 - [x] Tarea 1 — correos/teléfonos de la persona de contacto fuera del bloque general
 - [x] Tarea 2 — filtro por municipio: domicilio o instalación
-- [x] Tarea 3 — «Entrena en …» en la tarjeta de resultados
+- [x] Tarea 3 — «Lugar de Práctica» en la tarjeta de resultados
 
 ### Current Status / Progress Tracking (Executor, 2026-12-01)
 
@@ -2220,7 +2220,7 @@ Las tres tareas están implementadas. Sin migración de base de datos: solo cód
   valor. El `EXISTS` no duplica filas.
 - **Tarea 3** — la misma consulta, solo cuando hay filtro de municipio, añade una subconsulta
   `training_municipality` con el nombre del municipio de la instalación que casa. En
-  `app/Views/search-results.php` la tarjeta pinta «Entrena en: <municipio>» cuando ese valor
+  `app/Views/search-results.php` la tarjeta pinta «Lugar de Práctica: <municipio>» cuando ese valor
   existe y el domicilio de la entidad no es el municipio filtrado. Estilo `.result-training`
   en `public/assets/css/styles.css` (no hay CSS en línea).
 
@@ -2232,15 +2232,15 @@ Las tres tareas están implementadas. Sin migración de base de datos: solo cód
   (los datos de la persona fuera del bloque `contact-list` y dentro del bloque «Contacto»), que
   el club sale filtrando por los dos municipios y no por un tercero, que no se duplica, que sin
   filtro no se pide `training_municipality`, y el HTML de la tarjeta con y sin la línea
-  «Entrena en …». Limpia sus datos al terminar.
+  «Lugar de Práctica …». Limpia sus datos al terminar.
 - Resto de la suite en verde (`entity_facility_media` 13, `media_delete` 16, `media_gallery` 31,
   `media_resize` 17, `modality_editor` 21, `rich_text` 10, `env_check` correcto).
   `tests/excel_contract.php` falla igual que antes del cambio: espera la ruta de un Excel como
   argumento, no un nombre de base de datos.
 - Navegador, con datos temporales en `juegos_tenerife_test`: la ficha muestra un solo teléfono
   y un solo correo en los datos de la entidad, con el presidente en el bloque «Contacto»; y
-  `/busqueda?municipio=la-matanza-de-acentejo` devuelve el club con la línea «Entrena en: La
-  Matanza de Acentejo». Datos temporales borrados al terminar.
+  `/busqueda?municipio=la-matanza-de-acentejo` devuelve el club con la línea «Lugar de Práctica:
+  La Matanza de Acentejo». Datos temporales borrados al terminar.
 
 ### Executor's Feedback or Assistance Requests
 
@@ -2263,3 +2263,11 @@ producción las fichas donde el correo del presidente se haya guardado en «Emai
   la persona de contacto en los datos públicos de la entidad.
 - La conexión usa `PDO::ATTR_EMULATE_PREPARES => false`, así que un mismo marcador con nombre
   no se puede repetir en una consulta. Si el mismo valor hace falta dos veces, dos nombres.
+
+### Ajuste posterior (2026-12-01)
+
+Petición del usuario: la etiqueta «Entrena en» no encaja con las federaciones. Se sustituye por
+«Lugar de Práctica» en la tarjeta de resultados (`app/Views/search-results.php`), con la misma
+condición de antes. Solo cambia el texto visible; la consulta y la clase CSS `.result-training`
+quedan igual. En el análisis del Planner más arriba sigue escrita la etiqueta original: queda
+como registro, la buena es «Lugar de Práctica».

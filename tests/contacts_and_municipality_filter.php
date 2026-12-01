@@ -204,7 +204,7 @@ $all = $repo->search([]);
 check('Sin filtro de municipio sigue apareciendo', hasEntity($all));
 check('Sin filtro de municipio no se pide el municipio de entrenamiento', !array_key_exists('training_municipality', $all[0] ?? []));
 
-echo "\n=== 3. «Entrena en …» en la tarjeta de resultados ===\n";
+echo "\n=== 3. «Lugar de Práctica» en la tarjeta de resultados ===\n";
 
 $rowByTraining = findEntity($byTraining);
 check(
@@ -231,13 +231,13 @@ $render = static function (array $results, string $municipio): string {
 };
 
 $htmlTraining = $render($byTraining, TRAINING_SLUG);
-check('La tarjeta avisa de dónde entrena', str_contains($htmlTraining, 'Entrena en: La Matanza de Acentejo'));
+check('La tarjeta indica el lugar de práctica', str_contains($htmlTraining, 'Lugar de Práctica: La Matanza de Acentejo'));
 
 $htmlHome = $render($byHome, HOME_SLUG);
-check('Filtrando por el domicilio no se añade la línea', !str_contains($htmlHome, 'Entrena en:'));
+check('Filtrando por el domicilio no se añade la línea', !str_contains($htmlHome, 'Lugar de Práctica:'));
 
 $htmlAll = $render($all, '');
-check('Sin filtro de municipio tampoco se añade la línea', !str_contains($htmlAll, 'Entrena en:'));
+check('Sin filtro de municipio tampoco se añade la línea', !str_contains($htmlAll, 'Lugar de Práctica:'));
 
 cleanUp($pdo);
 
