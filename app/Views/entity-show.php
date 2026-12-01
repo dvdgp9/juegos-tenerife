@@ -92,9 +92,15 @@ $phones = [];
 $emails = [];
 $contactPeople = [];
 foreach ($contacts as $c) {
+    // El telefono y el correo de la persona de contacto solo van en su propio bloque,
+    // no en los datos generales de la entidad.
+    $isPerson = ($c['contact_type'] ?? '') === 'person' || !empty($c['person_name']);
+    if ($isPerson) {
+        $contactPeople[] = $c;
+        continue;
+    }
     if (!empty($c['phone'])) { $phones[] = (string) $c['phone']; }
     if (!empty($c['email'])) { $emails[] = (string) $c['email']; }
-    if (!empty($c['person_name'])) { $contactPeople[] = $c; }
 }
 $phones = array_values(array_unique($phones));
 $emails = array_values(array_unique($emails));

@@ -2130,3 +2130,136 @@ días y horarios en un solo campo; editor de texto enriquecido para las modalida
   etiquetas antes de cargar el HTML.
 - En PHP, `\b` tras una letra en una expresión regular sin la bandera `u` trata «á» como
   separador: `<p\b` encontraba `<párrafo>`. Usar `/u` al detectar etiquetas en texto en español.
+
+---
+
+## 2026-12-01 — Planner: correo del presidente en la ficha + filtro por municipio
+
+### Background and Motivation
+
+Correo recibido con dos peticiones sobre el frontend público:
+
+1. En la ficha de club, en «Correo electrónico» (datos de contacto de la entidad) aparecen
+   tanto el correo de contacto de la entidad como el del presidente. El del presidente solo
+   debería salir en el bloque «Contacto» (persona de contacto). Ejemplo: CD Abisen Amanhuy,
+   donde salen `colectivoamanhuy@gmail.com` y `ricardoramallo1@gmail.com`.
+2. El filtro de búsqueda por municipio solo mira el domicilio de la entidad
+   (`entities.municipality_id`), no el municipio de las instalaciones donde entrenan. Se pide
+   que el filtro busque en ambos campos: el club del ejemplo debería salir tanto buscando
+   La Laguna (domicilio) como La Matanza de Acentejo (instalación).
+
+### Key Challenges and Analysis
+
+**Punto 1 — origen del problema.** `entity_contacts` guarda tres tipos de fila:
+`phone` (Teléfono1/Teléfono2), `email` (Email1/Email2) y `person` (la persona de contacto,
+con su propio `phone` y `email`). En `app/Views/entity-show.php:92-98` el bucle que arma las
+listas `$phones` y `$emails` recorre **todos** los contactos sin mirar `contact_type`, así que
+el teléfono y el correo de la persona de contacto se cuelan en el bloque general. La misma fila
+se vuelve a pintar, correctamente, en el bloque «Contacto» de la barra lateral
+(`entity-show.php:402-417`). El arreglo es filtrar por `contact_type` al construir las listas.
+Afecta igual a los teléfonos (en el ejemplo salen dos números, uno puede ser el del presidente).
+
+Salvedad: si en alguna ficha el correo del presidente se metió a mano en el campo «Email2» de
+la entidad (no en la persona de contacto), seguirá apareciendo. Eso es dato, no código: habría
+que corregirlo desde el panel. No se puede comprobar en local porque la base local de pruebas
+solo tiene 2 entidades.
+
+**Punto 2 — alcance del filtro.** `EntityRepository::search()` (app/Models/EntityRepository.php:89-92)
+aplica `m.slug = :municipio_slug`, donde `m` es el municipio del domicilio. Las instalaciones
+cuelgan de `entity_facilities` → `facilities.municipality_id`. Ampliar el filtro a un
+`m.slug = ... OR EXISTS (instalación en ese municipio)` es un cambio acotado y no toca el resto
+de filtros ni el mapa. Dos detalles:
+
+- La conexión usa `PDO::ATTR_EMULATE_PREPARES => false`, así que **no** se puede repetir el
+  mismo marcador con nombre dos veces en la consulta: hacen falta dos parámetros distintos.
+- El desplegable de municipios ya lista todos los de Tenerife, no hace falta tocarlo.
+- Efecto secundario esperado: al filtrar por La Matanza saldrá una tarjeta cuyo municipio
+  visible dice «San Cristóbal de La Laguna» (es el domicilio). Puede confundir. Propuesta:
+  cuando una entidad entra en los resultados por su instalación y no por el domicilio, añadir
+  en la tarjeta una línea «Entrena en: <municipio>».
+
+### High-level Task Breakdown
+
+- **Tarea 1 — Correos y teléfonos de la persona de contacto fuera del bloque general.**
+  En `app/Views/entity-show.php`, al construir `$phones` y `$emails`, saltar las filas con
+  `contact_type === 'person'`.
+  *Criterio de éxito*: en una ficha con persona de contacto con correo y teléfono propios, el
+  bloque «Correo electrónico»/«Teléfono» de los datos de la entidad solo muestra Email1/Email2
+  y Teléfono1/Teléfono2; los de la persona siguen saliendo en el bloque «Contacto» lateral.
+  Prueba automatizada que cubra el caso.
+
+- **Tarea 2 — Filtro por municipio: domicilio o instalación.**
+  En `EntityRepository::search()`, sustituir la condición de municipio por domicilio **o**
+  existencia de instalación (no borrada) en ese municipio, con dos parámetros con nombre.
+  *Criterio de éxito*: una entidad con domicilio en La Laguna e instalación en La Matanza
+  aparece al filtrar por cualquiera de los dos municipios, y no aparece al filtrar por un
+  tercero. Sin duplicados en los resultados. Prueba automatizada.
+
+- **Tarea 3 (opcional, a confirmar) — «Entrena en …» en la tarjeta de resultados.**
+  Cuando el filtro de municipio case por instalación y no por domicilio, mostrar el municipio
+  de entrenamiento en la tarjeta.
+  *Criterio de éxito*: filtrando por La Matanza, la tarjeta del club indica que entrena allí.
+
+### Project Status Board
+
+- [x] Tarea 1 — correos/teléfonos de la persona de contacto fuera del bloque general
+- [x] Tarea 2 — filtro por municipio: domicilio o instalación
+- [x] Tarea 3 — «Entrena en …» en la tarjeta de resultados
+
+### Current Status / Progress Tracking (Executor, 2026-12-01)
+
+Las tres tareas están implementadas. Sin migración de base de datos: solo código.
+
+- **Tarea 1** — `app/Views/entity-show.php`: el bucle que arma `$phones` y `$emails` salta las
+  filas de contacto de tipo persona (`contact_type === 'person'`, o con `person_name`, por si
+  hay datos antiguos sin tipo) y las manda al bloque «Contacto» lateral. Los datos generales de
+  la entidad quedan con Teléfono1/2 y Email1/2 únicamente.
+- **Tarea 2** — `app/Models/EntityRepository::search()`: la condición de municipio pasa a ser
+  `m.slug = :municipio_slug OR EXISTS (instalación no borrada en ese municipio)`. Como la
+  conexión va con `EMULATE_PREPARES => false`, se usan dos marcadores distintos con el mismo
+  valor. El `EXISTS` no duplica filas.
+- **Tarea 3** — la misma consulta, solo cuando hay filtro de municipio, añade una subconsulta
+  `training_municipality` con el nombre del municipio de la instalación que casa. En
+  `app/Views/search-results.php` la tarjeta pinta «Entrena en: <municipio>» cuando ese valor
+  existe y el domicilio de la entidad no es el municipio filtrado. Estilo `.result-training`
+  en `public/assets/css/styles.css` (no hay CSS en línea).
+
+### Verificación ejecutada
+
+- `tests/contacts_and_municipality_filter.php` (nuevo): 20 comprobaciones, todas correctas.
+  Monta un club con domicilio en La Laguna e instalación en La Matanza, con Email1/Teléfono1 y
+  persona de contacto con correo y teléfono propios. Comprueba el HTML real de la ficha
+  (los datos de la persona fuera del bloque `contact-list` y dentro del bloque «Contacto»), que
+  el club sale filtrando por los dos municipios y no por un tercero, que no se duplica, que sin
+  filtro no se pide `training_municipality`, y el HTML de la tarjeta con y sin la línea
+  «Entrena en …». Limpia sus datos al terminar.
+- Resto de la suite en verde (`entity_facility_media` 13, `media_delete` 16, `media_gallery` 31,
+  `media_resize` 17, `modality_editor` 21, `rich_text` 10, `env_check` correcto).
+  `tests/excel_contract.php` falla igual que antes del cambio: espera la ruta de un Excel como
+  argumento, no un nombre de base de datos.
+- Navegador, con datos temporales en `juegos_tenerife_test`: la ficha muestra un solo teléfono
+  y un solo correo en los datos de la entidad, con el presidente en el bloque «Contacto»; y
+  `/busqueda?municipio=la-matanza-de-acentejo` devuelve el club con la línea «Entrena en: La
+  Matanza de Acentejo». Datos temporales borrados al terminar.
+
+### Executor's Feedback or Assistance Requests
+
+- **Despliegue**: no hay migración. Basta subir el código.
+- **Revisar en producción**: si en alguna ficha el correo del presidente se metió a mano en el
+  campo «Email2» de la entidad en vez de en la persona de contacto, seguirá apareciendo en los
+  datos generales. Eso se corrige desde el panel, ficha a ficha. En la ficha del ejemplo
+  (CD Abisen Amanhuy) conviene comprobarlo antes de dar por cerrado el punto 1.
+- El usuario da por cerradas las tres tareas el 2026-12-01, sin verificación manual previa.
+
+### Cierre (Planner, 2026-12-01)
+
+Tareas 1, 2 y 3 **cerradas**. Queda fuera del alcance, como aviso y no como tarea: revisar en
+producción las fichas donde el correo del presidente se haya guardado en «Email2» de la entidad.
+
+### Lessons
+
+- `entity_contacts` mezcla tres tipos de fila en una tabla (`phone`, `email`, `person`). Al
+  leerla siempre hay que mirar `contact_type`: recorrerla entera mete los datos personales de
+  la persona de contacto en los datos públicos de la entidad.
+- La conexión usa `PDO::ATTR_EMULATE_PREPARES => false`, así que un mismo marcador con nombre
+  no se puede repetir en una consulta. Si el mismo valor hace falta dos veces, dos nombres.

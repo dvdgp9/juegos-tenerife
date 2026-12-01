@@ -91,10 +91,26 @@ final class EntityRepository
             $params['q'] = '%' . $escaped . '%';
         }
 
+        // El municipio casa tanto con el domicilio de la entidad como con el de
+        // cualquiera de sus instalaciones (donde entrenan).
         $municipio = trim($filters['municipio'] ?? '');
+        $trainingSelect = '';
         if ($municipio !== '') {
-            $where[] = 'm.slug = :municipio_slug';
+            $where[] = '(m.slug = :municipio_slug OR EXISTS ('
+                . 'SELECT 1 FROM entity_facilities ef_m'
+                . ' INNER JOIN facilities f_m ON f_m.id = ef_m.facility_id AND f_m.deleted_at IS NULL'
+                . ' INNER JOIN municipalities m_m ON m_m.id = f_m.municipality_id'
+                . ' WHERE ef_m.entity_id = e.id AND m_m.slug = :municipio_facility_slug))';
             $params['municipio_slug'] = $municipio;
+            $params['municipio_facility_slug'] = $municipio;
+
+            $trainingSelect = ', (SELECT m_t.name'
+                . ' FROM entity_facilities ef_t'
+                . ' INNER JOIN facilities f_t ON f_t.id = ef_t.facility_id AND f_t.deleted_at IS NULL'
+                . ' INNER JOIN municipalities m_t ON m_t.id = f_t.municipality_id'
+                . ' WHERE ef_t.entity_id = e.id AND m_t.slug = :municipio_training_slug'
+                . ' LIMIT 1) AS training_municipality';
+            $params['municipio_training_slug'] = $municipio;
         }
 
         $tipo = trim($filters['tipo'] ?? '');
@@ -114,8 +130,9 @@ final class EntityRepository
         $sql = 'SELECT e.id, e.name, e.slug, e.latitude, e.longitude,
                        et.name AS entity_type, et.slug AS entity_type_slug,
                        m.name AS municipality, m.slug AS municipality_slug,
-                       GROUP_CONCAT(DISTINCT mo.name ORDER BY em.sort_order SEPARATOR \', \') AS modalities
-                FROM entities e
+                       GROUP_CONCAT(DISTINCT mo.name ORDER BY em.sort_order SEPARATOR \', \') AS modalities'
+                . $trainingSelect
+                . ' FROM entities e
                 LEFT JOIN entity_types et ON et.id = e.entity_type_id
                 LEFT JOIN municipalities m ON m.id = e.municipality_id
                 LEFT JOIN entity_modalities em ON em.entity_id = e.id
@@ -123,6 +140,7 @@ final class EntityRepository
                 . $modalityJoin
                 . ' WHERE ' . implode(' AND ', $where)
                 . ' GROUP BY e.id, e.name, e.slug, e.latitude, e.longitude, et.name, et.slug, m.name, m.slug'
+                . ($trainingSelect !== '' ? ', training_municipality' : '')
                 . ' ORDER BY e.name ASC'
                 . ' LIMIT ' . (int) $limit;
 

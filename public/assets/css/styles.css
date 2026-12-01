@@ -464,6 +464,13 @@ button:focus-visible {
     text-transform: uppercase;
 }
 
+.result-training {
+    margin: 2px 0 0;
+    color: var(--color-warm);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
 .map-shell {
     position: relative;
     z-index: 0;

@@ -154,6 +154,10 @@ $modalityInitials = static function (string $name): string {
                                     <?php endif; ?>
                                 </p>
                                 <h2><?= htmlspecialchars((string) $row['name'], ENT_QUOTES, 'UTF-8') ?></h2>
+                                <?php /* Entro en los resultados por la instalacion, no por el domicilio. */ ?>
+                                <?php if (!empty($row['training_municipality']) && ($row['municipality_slug'] ?? '') !== $filters['municipio']): ?>
+                                    <p class="result-training">Entrena en: <?= htmlspecialchars((string) $row['training_municipality'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <?php endif; ?>
                                 <?php if (!empty($row['modalities'])): ?>
                                     <p><?= htmlspecialchars((string) $row['modalities'], ENT_QUOTES, 'UTF-8') ?></p>
                                 <?php endif; ?>
